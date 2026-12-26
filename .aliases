@@ -1,0 +1,37 @@
+## path
+export PATH="$HOME/.local/bin:$PATH"
+
+## zshrc
+alias zshrc='code ~/.zshrc'
+alias source-rc='source ~/.zshrc'
+alias source-alias='source ~/.aliases'
+
+## devcontainer
+alias dc='devcontainer'
+
+# リポジトリの devcontainer を起動し（起動済みならそのまま）、コンテナ内でコマンドを実行する。
+# 引数がなければ bash に入る。
+# ホストの gh の認証情報を GH_TOKEN として渡し、git の https 認証も gh 経由でそれを使わせる。
+# up の中で動く git と gh にも要るので、up にも付ける。リポジトリの devcontainer.json に認証の設定は要らない
+dcopen() {
+  local root token
+  root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+  token="$(gh auth token)" || return
+  local auth=(
+    --remote-env "GH_TOKEN=$token"
+    --remote-env 'GIT_CONFIG_COUNT=1'
+    --remote-env 'GIT_CONFIG_KEY_0=credential.https://github.com.helper'
+    --remote-env 'GIT_CONFIG_VALUE_0=!gh auth git-credential'
+  )
+  devcontainer up --workspace-folder "$root" "${auth[@]}" \
+    --dotfiles-repository https://github.com/Hhidek2211/dotfiles.git >/dev/null || return
+  [ $# -eq 0 ] && set -- bash
+  devcontainer exec --workspace-folder "$root" "${auth[@]}" "$@"
+}
+
+## git 
+alias gs='git switch'
+alias gsc='git switch -c'
+alias gpush='git push origin HEAD'
+alias gpushf='git push origin HEAD --force-with-lease'
+alias gpull='git pull'

@@ -1,0 +1,7 @@
+# dotfiles が管理するツールだけを載せる（Mac は最新を入れる）
+brew "neovim"
+brew "lazygit"
+brew "ripgrep"
+brew "fd"
+brew "starship"
+brew "tree-sitter-cli"
