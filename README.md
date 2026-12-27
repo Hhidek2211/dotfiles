@@ -4,35 +4,6 @@
 
 ## 管理している設定
 
-### 🔵 エージェント設定
-
-すべての環境に届く。
-
-| 目的 | 対象 | 内容 |
-|---|---|---|
-| 進め方の共通ルール | `.claude/CLAUDE.md` | 毎回読まれる永続的な指示 |
-| 作業ごとの手順 | `skills/` | 必要なときに呼び出す知識とワークフロー |
-
-### 🟠 開発環境設定
-
-Claude Cloud 以外の環境に届く。
-
-| 目的 | 対象 | 内容 |
-|---|---|---|
-| シェル | `.aliases` | エイリアスと関数（`dcopen` を含む） |
-| | Starship | プロンプトの表示 |
-| エディタ | Neovim | エディタ本体 |
-| | `.config/nvim/` | Neovim の設定（LazyVim） |
-| | ripgrep、fd | 文字列とファイルの検索 |
-| | tree-sitter | 構文解析用パーサーのビルド |
-| Git / GitHub | `.gitconfig` | Git のユーザー設定 |
-| | `.config/gh/config.yml` | GitHub CLI の設定 |
-| | lazygit | Git の操作画面 |
-| Claude Code CLI | `.claude/settings.json` | Claude Code 本体の設定 |
-| | `.claude/statusline.sh` | ステータスラインの表示内容 |
-
-## 設定が届く流れ
-
 ```mermaid
 flowchart LR
     repo["GitHub（dotfiles）"]:::repo
@@ -64,6 +35,34 @@ flowchart LR
     classDef env fill:#d1fae5,stroke:#059669,color:#064e3b
 ```
 
+### 🔵 エージェント設定
+
+すべての環境に届く。
+
+| 目的 | 対象 | 内容 |
+|---|---|---|
+| 進め方の共通ルール | `.claude/CLAUDE.md` | 毎回読まれる永続的な指示 |
+| 作業ごとの手順 | `skills/` | 必要なときに呼び出す知識とワークフロー |
+
+### 🟠 開発環境設定
+
+Claude Cloud 以外の環境に届く。
+
+<table>
+  <tr><th>目的</th><th>対象</th><th>内容</th></tr>
+  <tr><td rowspan="2">シェル</td><td><code>.aliases</code></td><td>エイリアスと関数（<code>dcopen</code> を含む）</td></tr>
+  <tr><td>Starship</td><td>プロンプトの表示</td></tr>
+  <tr><td rowspan="4">エディタ</td><td>Neovim</td><td>エディタ本体</td></tr>
+  <tr><td><code>.config/nvim/</code></td><td>Neovim の設定（LazyVim）</td></tr>
+  <tr><td>ripgrep、fd</td><td>文字列とファイルの検索</td></tr>
+  <tr><td>tree-sitter</td><td>構文解析用パーサーのビルド</td></tr>
+  <tr><td rowspan="3">Git / GitHub</td><td><code>.gitconfig</code></td><td>Git のユーザー設定</td></tr>
+  <tr><td><code>.config/gh/config.yml</code></td><td>GitHub CLI の設定</td></tr>
+  <tr><td>lazygit</td><td>Git の操作画面</td></tr>
+  <tr><td rowspan="2">Claude Code CLI</td><td><code>.claude/settings.json</code></td><td>Claude Code 本体の設定</td></tr>
+  <tr><td><code>.claude/statusline.sh</code></td><td>ステータスラインの表示内容</td></tr>
+</table>
+
 ## 導入する
 
 ### Mac / Linux
@@ -81,11 +80,17 @@ bash install.sh
 
 ### devcontainer
 
-前提として、ホストの Mac / Linux に次のものが必要。
+**<ins>前提</ins>**
 
-- 導入済みの dotfiles（`dcopen` を使うため）
-- devcontainer CLI
-- ログイン済みの gh（コンテナ内の git と gh が、この認証情報を使う）
+- ローカル
+  - この dotfiles
+  - devcontainer CLI
+  - gh（ログイン済み）
+- イメージ
+  - ベースイメージ: glibc の Linux（Ubuntu、Debian など。Alpine は対象外）
+  - 必要パッケージ: git、bash、curl、tar、gzip、ca-certificates
+
+**<ins>手順</ins>**
 
 開発したいリポジトリに移動して実行する。
 
@@ -95,12 +100,9 @@ dcopen
 
 devcontainer を起動し（起動済みならそのまま）、コンテナの作成時に GitHub からこの dotfiles を取得して `install.sh` を実行したうえで、コンテナ内の bash に入る。`dcopen nvim` のように引数を付けると、そのコマンドを実行する。
 
-コンテナで使う場合の注意点:
+**<ins>注意点</ins>**
 
-- コンテナのイメージは glibc の Linux（Ubuntu、Debian など）にする。Alpine は対象外
-- イメージに git、bash、curl、tar、gzip、ca-certificates が入っている必要がある
-- root も sudo も使えないコンテナでは、C コンパイラ（build-essential）が入らない。その場合、Neovim の構文解析用パーサーをビルドできない
-- プロジェクトの `devcontainer.json` に、GitHub の認証の設定は要らない
+- root も sudo も使えないコンテナには、C コンパイラが入らない。Neovim の構文解析用パーサーをビルドできなくなる
 
 <details>
 <summary>認証情報の渡し方</summary>
