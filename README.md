@@ -1,6 +1,67 @@
 # dotfiles
 
-## セットアップ
+エージェント設定と開発環境設定を GitHub で一元管理し、各環境へ同じ設定を届ける。
+
+## 設定概略
+
+```mermaid
+flowchart LR
+    repo["GitHub（dotfiles）"]:::repo
+    i1(["install.sh"]):::means
+    i2(["install.sh"]):::means
+    setup(["Setup script"]):::means
+    dcopen(["dcopen"]):::means
+    mac["Mac"]:::env
+    linux["Linux"]:::env
+    cloud["Claude Cloud"]:::env
+    dc["devcontainer"]:::env
+
+    %% エージェント設定（青）: 0〜8 本目
+    repo --- i1 --> mac --- dcopen
+    repo --- i2 --> linux --- dcopen
+    dcopen --> dc
+    repo --- setup --> cloud
+
+    %% 開発環境設定（オレンジ）: 9〜15 本目
+    repo --- i1 --> mac --- dcopen
+    repo --- i2 --> linux --- dcopen
+    dcopen --> dc
+
+    linkStyle 0,1,2,3,4,5,6,7,8 stroke:#2563eb,stroke-width:4px
+    linkStyle 9,10,11,12,13,14,15 stroke:#ea7a0c,stroke-width:4px
+
+    classDef repo fill:#1f2933,stroke:#9aa5b1,color:#ffffff
+    classDef means fill:#e4e7eb,stroke:#7b8794,color:#1f2933
+    classDef env fill:#d1fae5,stroke:#059669,color:#064e3b
+```
+
+### 🔵 エージェント設定
+
+| 目的 | 対象 | 内容 |
+|---|---|---|
+| 進め方の共通ルール | `.claude/CLAUDE.md` | 毎回読まれる永続的な指示 |
+| 作業ごとの手順 | `skills/` | 必要なときに呼び出す知識とワークフロー |
+
+### 🟠 開発環境設定
+
+<table>
+  <tr><th>目的</th><th>対象</th><th>内容</th></tr>
+  <tr><td rowspan="2">シェル</td><td><code>.aliases</code></td><td>エイリアスと関数（<code>dcopen</code> を含む）</td></tr>
+  <tr><td>Starship</td><td>プロンプトの表示</td></tr>
+  <tr><td rowspan="4">エディタ</td><td>Neovim</td><td>エディタ本体</td></tr>
+  <tr><td><code>.config/nvim/</code></td><td>Neovim の設定（LazyVim）</td></tr>
+  <tr><td>ripgrep、fd</td><td>文字列とファイルの検索</td></tr>
+  <tr><td>tree-sitter</td><td>構文解析用パーサーのビルド</td></tr>
+  <tr><td rowspan="3">Git / GitHub</td><td><code>.gitconfig</code></td><td>Git のユーザー設定</td></tr>
+  <tr><td><code>.config/gh/config.yml</code></td><td>GitHub CLI の設定</td></tr>
+  <tr><td>lazygit</td><td>Git の操作画面</td></tr>
+  <tr><td rowspan="2">Claude Code CLI</td><td><code>.claude/settings.json</code></td><td>Claude Code 本体の設定</td></tr>
+  <tr><td><code>.claude/statusline.sh</code></td><td>ステータスラインの表示内容</td></tr>
+</table>
+
+## 導入する
+
+### Mac / Linux
 
 ```bash
 git clone https://github.com/Hhidek2211/dotfiles.git ~/Develop/dotfiles
@@ -8,57 +69,81 @@ cd ~/Develop/dotfiles
 bash install.sh
 ```
 
-## 管理ファイル一覧
+`install.sh` は、設定を symlink で配置し、`.zshrc` / `.bashrc` に `.aliases` の読み込みと Starship の起動を追記したうえで、ツールを入れる。ツールは、Mac では Homebrew の最新版、Linux では固定バージョンになる。
 
-| ファイル | 説明 |
-|---|---|
-| `.gitconfig` | Git ユーザー設定 |
-| `.aliases` | シェルエイリアスと関数（devcontainer を開く `dcopen` を含む） |
-| `.config/gh/config.yml` | GitHub CLI 設定 |
-| `.config/nvim/` | Neovim 設定（LazyVim。`~/.config/nvim` へ symlink） |
-| `.claude/CLAUDE.md` | Claude Code グローバル設定 |
-| `.claude/settings.json` | Claude Code 設定（statusLine） |
-| `.claude/statusline.sh` | Claude Code のステータスライン |
-| `skills/` | エージェント共通スキル（`~/.claude/skills/` へ symlink） |
-| `install/mac/Brewfile` | Mac で入れるツール（dotfiles が管理する設定に必要なものだけ） |
-| `install/cloud.sh` | クラウドの Claude 環境で使う symlink スクリプト（CLAUDE.md とスキルだけ） |
-| `install/linux/` | Linux で入れるツール（`versions.sh` に固定バージョン、`packages/` にツールごとの導入スクリプト） |
+> [!WARNING]
+> `~/.gitconfig` など、配置先に同名のファイルがあると symlink に置き換わる。残したい内容は先に退避する。
 
-`install.sh` は symlink を張り、`.zshrc` / `.bashrc` に `.aliases` の読み込みと Starship の起動を追記したうえで、OS ごとにツールを入れる（Mac は `brew bundle` で最新、Linux は公式バイナリを固定バージョンで `~/.local/bin` へ）。
+### devcontainer
 
-## Linux（コンテナ）で使う場合
+**<ins>前提</ins>**
 
-- 前提: glibc の Linux（Ubuntu、Debian など）で、bash、curl、tar、gzip、ca-certificates が入っていること
-- root 権限は不要。ただし Treesitter のパーサーのビルドに使う C コンパイラ（build-essential）だけは、sudo が使える場合に限り apt で入れる。使えない場合は警告を出して飛ばす
-- ツールのバージョンを上げるときは `install/linux/versions.sh` を書き換えて `bash install.sh` を再実行する。入っているバージョンと同じなら取り直さない
+ローカル
 
-スキルを追加・削除したら `bash install.sh` を再実行して symlink を張り直す。
+- この dotfiles
+- devcontainer CLI
+- gh（ログイン済み）
 
-## クラウドの Claude で使う場合
+イメージ
 
-クラウド環境の「Setup script」に次を貼る。`.claude/CLAUDE.md` と `skills/` の各スキルが `~/.claude/` に symlink される。
+- ベースイメージ: glibc の Linux（Ubuntu、Debian など。Alpine は対象外）
+- 必要パッケージ: git、bash、curl、tar、gzip、ca-certificates
+- 権限: root か sudo が使える（C コンパイラを入れるため。ないと Neovim の構文解析用パーサーをビルドできない）
+
+**<ins>手順</ins>**
+
+開発したいリポジトリに移動して実行する。
+
+```bash
+dcopen
+```
+
+devcontainer を起動し（起動済みならそのまま）、コンテナの作成時に GitHub からこの dotfiles を取得して `install.sh` を実行したうえで、コンテナ内の bash に入る。`dcopen nvim` のように引数を付けると、そのコマンドを実行する。
+
+<details>
+<summary>認証情報の渡し方</summary>
+
+`gh auth token` で取ったトークンを `GH_TOKEN` として、git の https 認証を gh に任せる設定（`GIT_CONFIG_*`）と一緒に、`up` と `exec` の `--remote-env` で渡す。
+
+トークンはコンテナのメタデータやファイルには残らない。`dcopen` で入ったシェルと、そこから起動したプロセスの環境変数にだけある。
+
+</details>
+
+### Claude Cloud
+
+クラウド環境の「Setup script」に次を貼る。エージェント設定だけが `~/.claude/` に symlink される。
 
 ```bash
 #!/bin/bash
 git clone --depth 1 https://github.com/Hhidek2211/dotfiles.git "$HOME/dotfiles" && bash "$HOME/dotfiles/install/cloud.sh" || true
 ```
 
-- 認証なしで clone するため、このリポジトリは public にしている。秘密情報や個人情報はコミットしない
-- 末尾の `|| true` は、clone に失敗してもセッションを起動させるためのもの。スキルが見つからないときは、セットアップスクリプトのログを確認する
+## 更新を取り込む
 
-## devcontainer で開発する
+GitHub の更新は、各環境へ自動では届かない。
 
-`dcopen` は、リポジトリの devcontainer を起動し（起動済みならそのまま）、この dotfiles を入れたうえでコンテナ内の bash に入る。`dcopen nvim` のように引数を付けると、そのコマンドを実行する。
-
-コンテナ内の git と gh には、ホストの gh の認証情報を持ち込む。`dcopen` は、`gh auth token` で取ったトークンを `GH_TOKEN` として、git の https 認証を gh に任せる設定（`GIT_CONFIG_*`）と一緒に、`up` と `exec` の `--remote-env` で渡す。プロジェクトの devcontainer.json に認証の設定は要らない。
-
-- ホストの gh がログインしていないと、`dcopen` は起動せずに終わる
-- トークンはコンテナのメタデータやファイルには残らない。`dcopen` で入ったシェルと、そこから起動したプロセスの環境変数にだけある
-
-## 新規プロジェクトの作成
-
-プロジェクトの雛形は GitHub のテンプレートリポジトリで管理している（ローカルは `~/Develop/Templete/` 配下）。
+### Mac / Linux
 
 ```bash
-gh repo create <name> --private --template Hhidek2211/DevStarter --clone
+cd ~/Develop/dotfiles
+git pull
+bash install.sh
 ```
+
+既存の設定ファイルの変更は、`git pull` だけで反映される。`install.sh` が必要なのは、スキルの追加・削除や、ツールの追加・バージョン変更があったとき。
+
+### devcontainer
+
+コンテナ内で実行する。
+
+```bash
+cd ~/dotfiles
+git pull
+bash install.sh
+```
+
+コンテナを削除して `dcopen` で作り直しても、最新の内容になる。起動済みのコンテナに `dcopen` で入り直すだけでは更新されない。
+
+### Claude Cloud
+
+新しいセッションを始める。環境のキャッシュが残っている間（目安は約 2 日）は、古い内容のことがある。
