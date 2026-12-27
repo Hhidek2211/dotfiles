@@ -2,6 +2,37 @@
 
 エージェント設定と開発環境設定を GitHub で一元管理し、各環境へ同じ設定を届ける。
 
+## 管理している設定
+
+### 🔵 エージェント設定
+
+すべての環境に届く。
+
+| 目的 | 対象 | 内容 |
+|---|---|---|
+| 進め方の共通ルール | `.claude/CLAUDE.md` | 毎回読まれる永続的な指示 |
+| 作業ごとの手順 | `skills/` | 必要なときに呼び出す知識とワークフロー |
+
+### 🟠 開発環境設定
+
+Claude Cloud 以外の環境に届く。
+
+| 目的 | 対象 | 内容 |
+|---|---|---|
+| シェル | `.aliases` | エイリアスと関数（`dcopen` を含む） |
+| | Starship | プロンプトの表示 |
+| エディタ | Neovim | エディタ本体 |
+| | `.config/nvim/` | Neovim の設定（LazyVim） |
+| | ripgrep、fd | 文字列とファイルの検索 |
+| | tree-sitter | 構文解析用パーサーのビルド |
+| Git / GitHub | `.gitconfig` | Git のユーザー設定 |
+| | `.config/gh/config.yml` | GitHub CLI の設定 |
+| | lazygit | Git の操作画面 |
+| Claude Code CLI | `.claude/settings.json` | Claude Code 本体の設定 |
+| | `.claude/statusline.sh` | ステータスラインの表示内容 |
+
+## 設定が届く流れ
+
 ```mermaid
 flowchart LR
     repo["GitHub（dotfiles）"]:::repo
@@ -33,28 +64,7 @@ flowchart LR
     classDef env fill:#d1fae5,stroke:#059669,color:#064e3b
 ```
 
-- 🔵 **エージェント設定**: すべての環境に届く
-- 🟠 **開発環境設定**: Claude Cloud 以外に届く
-
-## 管理している設定
-
-### 🔵 エージェント設定
-
-| 対象 | 内容 |
-|---|---|
-| `.claude/CLAUDE.md` | 毎回読まれる永続的な指示 |
-| `skills/` | 必要なときに呼び出す知識とワークフロー |
-
-### 🟠 開発環境設定
-
-| 目的 | 設定 | 一緒に入るツール |
-|---|---|---|
-| シェル | `.aliases`（エイリアスと関数。`dcopen` を含む） | Starship |
-| エディタ | `.config/nvim/`（LazyVim） | Neovim、ripgrep、fd、tree-sitter |
-| Git / GitHub | `.gitconfig`、`.config/gh/config.yml` | lazygit |
-| Claude Code CLI | `.claude/settings.json`、`.claude/statusline.sh` | – |
-
-## 環境ごとの導入
+## 導入する
 
 ### Mac / Linux
 
@@ -64,21 +74,20 @@ cd ~/Develop/dotfiles
 bash install.sh
 ```
 
-`install.sh` は、設定を symlink で配置し、`.zshrc` / `.bashrc` に `.aliases` の読み込みと Starship の起動を追記したうえで、ツールを入れる。
+`install.sh` は、設定を symlink で配置し、`.zshrc` / `.bashrc` に `.aliases` の読み込みと Starship の起動を追記したうえで、ツールを入れる。ツールは、Mac では Homebrew の最新版、Linux では固定バージョンになる。
 
 > [!WARNING]
 > `~/.gitconfig` など、配置先に同名のファイルがあると symlink に置き換わる。残したい内容は先に退避する。
 
-| | Mac | Linux |
-|---|---|---|
-| ツールの入れ方 | Homebrew で最新版 | 公式バイナリを固定バージョンで `~/.local/bin` へ |
-| 前提 | Homebrew（ない場合、ツールは入らない） | glibc の Linux（Ubuntu、Debian など）と、bash、curl、tar、gzip、ca-certificates |
-
-Linux では root 権限は不要。ただし、Treesitter のパーサーのビルドに使う C コンパイラ（build-essential）だけは、root か sudo が使える場合に限り apt で入れる。使えない場合は警告を出して飛ばす。
-
 ### devcontainer
 
-導入済みの Mac / Linux で、開発したいリポジトリに移動して実行する。
+前提として、ホストの Mac / Linux に次のものが必要。
+
+- 導入済みの dotfiles（`dcopen` を使うため）
+- devcontainer CLI
+- ログイン済みの gh（コンテナ内の git と gh が、この認証情報を使う）
+
+開発したいリポジトリに移動して実行する。
 
 ```bash
 dcopen
@@ -86,8 +95,12 @@ dcopen
 
 devcontainer を起動し（起動済みならそのまま）、コンテナの作成時に GitHub からこの dotfiles を取得して `install.sh` を実行したうえで、コンテナ内の bash に入る。`dcopen nvim` のように引数を付けると、そのコマンドを実行する。
 
-- ホストには devcontainer CLI と、ログイン済みの gh が必要。gh がログインしていないと、`dcopen` は起動せずに終わる
-- コンテナ内の git と gh は、ホストの gh の認証情報を使う。プロジェクトの `devcontainer.json` に認証の設定は要らない
+コンテナで使う場合の注意点:
+
+- コンテナのイメージは glibc の Linux（Ubuntu、Debian など）にする。Alpine は対象外
+- イメージに git、bash、curl、tar、gzip、ca-certificates が入っている必要がある
+- root も sudo も使えないコンテナでは、C コンパイラ（build-essential）が入らない。その場合、Neovim の構文解析用パーサーをビルドできない
+- プロジェクトの `devcontainer.json` に、GitHub の認証の設定は要らない
 
 <details>
 <summary>認証情報の渡し方</summary>
@@ -107,39 +120,32 @@ devcontainer を起動し（起動済みならそのまま）、コンテナの�
 git clone --depth 1 https://github.com/Hhidek2211/dotfiles.git "$HOME/dotfiles" && bash "$HOME/dotfiles/install/cloud.sh" || true
 ```
 
-- 認証なしで clone するため、このリポジトリは public にしている。秘密情報や個人情報はコミットしない
-- 末尾の `|| true` は、clone に失敗してもセッションを起動させるためのもの。スキルが見つからないときは、Setup script のログを確認する
-
 ## 更新を取り込む
 
 GitHub の更新は、各環境へ自動では届かない。
 
-| 環境 | 取り込み方 |
-|---|---|
-| Mac / Linux | dotfiles のディレクトリで `git pull` |
-| devcontainer | コンテナ内の `~/dotfiles` で `git pull`、またはコンテナを削除して `dcopen` で作り直す |
-| Claude Cloud | 新しいセッションを始める。環境のキャッシュが残っている間（目安は約 2 日）は、古い内容のことがある |
-
-Mac / Linux と devcontainer では、次の変更を取り込んだときに `bash install.sh` も再実行する。それ以外は symlink 経由でそのまま反映される。
-
-- スキルの追加・削除
-- ツールの追加・バージョン変更
-- `install.sh` 自体の変更
-
-## 導入スクリプトの構成
-
-| ファイル | 役割 |
-|---|---|
-| `install.sh` | Mac / Linux / devcontainer 共通の入口 |
-| `install/cloud.sh` | Claude Cloud 用の入口 |
-| `install/mac/Brewfile` | Mac で入れるツール（dotfiles が管理する設定に必要なものだけ） |
-| `install/linux/versions.sh` | Linux で入れるツールの固定バージョン。上げるときはここを書き換える |
-| `install/linux/packages/` | Linux のツールごとの導入スクリプト。同じバージョンが入っていれば取り直さない |
-
-## 新規プロジェクトの作成
-
-プロジェクトの雛形は GitHub のテンプレートリポジトリで管理している（ローカルは `~/Develop/Templete/` 配下）。
+### Mac / Linux
 
 ```bash
-gh repo create <name> --private --template Hhidek2211/DevStarter --clone
+cd ~/Develop/dotfiles
+git pull
+bash install.sh
 ```
+
+既存の設定ファイルの変更は、`git pull` だけで反映される。`install.sh` が必要なのは、スキルの追加・削除や、ツールの追加・バージョン変更があったとき。
+
+### devcontainer
+
+コンテナ内で実行する。
+
+```bash
+cd ~/dotfiles
+git pull
+bash install.sh
+```
+
+コンテナを削除して `dcopen` で作り直しても、最新の内容になる。起動済みのコンテナに `dcopen` で入り直すだけでは更新されない。
+
+### Claude Cloud
+
+新しいセッションを始める。環境のキャッシュが残っている間（目安は約 2 日）は、古い内容のことがある。
