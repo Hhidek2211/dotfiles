@@ -2,7 +2,7 @@
 
 エージェント設定と開発環境設定を GitHub で一元管理し、各環境へ同じ設定を届ける。
 
-## 管理している設定
+## 設定概略
 
 ```mermaid
 flowchart LR
@@ -37,16 +37,12 @@ flowchart LR
 
 ### 🔵 エージェント設定
 
-すべての環境に届く。
-
 | 目的 | 対象 | 内容 |
 |---|---|---|
 | 進め方の共通ルール | `.claude/CLAUDE.md` | 毎回読まれる永続的な指示 |
 | 作業ごとの手順 | `skills/` | 必要なときに呼び出す知識とワークフロー |
 
 ### 🟠 開発環境設定
-
-Claude Cloud 以外の環境に届く。
 
 <table>
   <tr><th>目的</th><th>対象</th><th>内容</th></tr>
@@ -82,13 +78,13 @@ bash install.sh
 
 **<ins>前提</ins>**
 
-ローカルには、次のものを用意しておく。
+ローカル
 
 - この dotfiles
 - devcontainer CLI
 - gh（ログイン済み）
 
-コンテナのイメージは、次の条件を満たすものを使う。
+イメージ
 
 - ベースイメージ: glibc の Linux（Ubuntu、Debian など。Alpine は対象外）
 - 必要パッケージ: git、bash、curl、tar、gzip、ca-certificates
