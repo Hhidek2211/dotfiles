@@ -82,13 +82,17 @@ bash install.sh
 
 **<ins>前提</ins>**
 
-- ローカル
-  - この dotfiles
-  - devcontainer CLI
-  - gh（ログイン済み）
-- イメージ
-  - ベースイメージ: glibc の Linux（Ubuntu、Debian など。Alpine は対象外）
-  - 必要パッケージ: git、bash、curl、tar、gzip、ca-certificates
+ローカルには、次のものを用意しておく。
+
+- この dotfiles
+- devcontainer CLI
+- gh（ログイン済み）
+
+コンテナのイメージは、次の条件を満たすものを使う。
+
+- ベースイメージ: glibc の Linux（Ubuntu、Debian など。Alpine は対象外）
+- 必要パッケージ: git、bash、curl、tar、gzip、ca-certificates
+- 権限: root か sudo が使える（C コンパイラを入れるため。ないと Neovim の構文解析用パーサーをビルドできない）
 
 **<ins>手順</ins>**
 
@@ -99,10 +103,6 @@ dcopen
 ```
 
 devcontainer を起動し（起動済みならそのまま）、コンテナの作成時に GitHub からこの dotfiles を取得して `install.sh` を実行したうえで、コンテナ内の bash に入る。`dcopen nvim` のように引数を付けると、そのコマンドを実行する。
-
-**<ins>注意点</ins>**
-
-- root も sudo も使えないコンテナには、C コンパイラが入らない。Neovim の構文解析用パーサーをビルドできなくなる
 
 <details>
 <summary>認証情報の渡し方</summary>
