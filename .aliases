@@ -13,8 +13,9 @@ alias dc='devcontainer'
 # 引数がなければ bash に入る。
 # ホストの gh の認証情報を GH_TOKEN として渡し、git の https 認証も gh 経由でそれを使わせる。
 # up の中で動く git と gh にも要るので、up にも付ける。リポジトリの devcontainer.json に認証の設定は要らない
+# macOS のキーチェーンに gemini-api-key があれば、GEMINI_API_KEY として exec にだけ渡す（画像生成スキルが使う）
 dcopen() {
-  local root token
+  local root token gemini_key
   root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
   token="$(gh auth token)" || return
   local auth=(
@@ -26,7 +27,12 @@ dcopen() {
   devcontainer up --workspace-folder "$root" "${auth[@]}" \
     --dotfiles-repository https://github.com/Hhidek2211/dotfiles.git >/dev/null || return
   [ $# -eq 0 ] && set -- bash
-  devcontainer exec --workspace-folder "$root" "${auth[@]}" "$@"
+  local exec_env=("${auth[@]}")
+  if [ "$(uname -s)" = Darwin ]; then
+    gemini_key="$(security find-generic-password -s gemini-api-key -w 2>/dev/null)"
+    [ -n "$gemini_key" ] && exec_env+=(--remote-env "GEMINI_API_KEY=$gemini_key")
+  fi
+  devcontainer exec --workspace-folder "$root" "${exec_env[@]}" "$@"
 }
 
 ## git 
