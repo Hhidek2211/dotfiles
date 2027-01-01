@@ -96,6 +96,7 @@ TeamとEnterpriseのプランでは、権限によって入力画面が異なる
 | 400 `failed_precondition` | 課金が無効 | 課金の設定を確かめる |
 | 402 | 前払いの残高切れ | [Billing](https://aistudio.google.com/billing) で残高を追加する |
 | 403 | Claude Cloudでキーが未登録。漏洩の報告によるキーの停止、権限やプロジェクトの制限 | Claude CloudならNetwork secretsの登録を確かめる。漏洩なら新しいキーに入れ替える。それ以外は、API Keysの画面でキーとプロジェクトの状態を確かめる |
+| 429（limit: 0 ... Free Tier） | キーのプロジェクトで課金が有効になっていない | 待っても直らない。「1. キーの発行」の手順で、そのプロジェクトに課金を設定する |
 
 Claude Cloudでは、Prefixに `Bearer` が残っていないか、宛先とヘッダー名が正しいか、一覧に「Not sent」と出ていないかも見る。
 

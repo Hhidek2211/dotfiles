@@ -172,8 +172,15 @@ def describe_error(body, key):
 def http_failure(status, body, key):
     code, message = describe_error(body, key)
     text = f"Gemini APIがエラーを返しました: HTTP {status} {code} {message}".rstrip()
+    # 課金が未設定だと、無料枠の上限0として429が返る。通常の回数制限と違い、待っても直らない
+    no_billing = (
+        status == 429
+        and re.search(r"limit: 0(?![\d.])", message)
+        and re.search(r"free[ _]tier", message, re.IGNORECASE)
+    )
     rejected = (
         status in (401, 402, 403)
+        or no_billing
         or code.lower() == "failed_precondition"
         or b"API_KEY_INVALID" in body
     )
