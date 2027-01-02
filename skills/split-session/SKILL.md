@@ -7,15 +7,27 @@ description: 独立した作業を別セッションへ切り出すかを決め�
 
 ## 流れ
 
+左から右へ時間が進む。色はセッションを表す。
+
 ```mermaid
-flowchart LR
-    A["A：最初に頼まれた本題"] --> AP(["PR・報告"])
-    A -. "切り出す" .-> B["B：Aで見つけた別件"]
-    A -. "切り出す" .-> D["D：Aで頼まれた別件"]
-    B --> BP(["PR・報告"])
-    B -. "切り出す" .-> C["C：Bで見つけた別件"]
-    C --> CP(["PR・報告"])
-    D --> DP(["PR・報告"])
+%%{init: {"theme": "base", "gitGraph": {"mainBranchName": "A：本題", "rotateCommitLabel": false}, "themeVariables": {"git0": "#6b7280", "git1": "#7c3aed", "git2": "#0d9488", "git3": "#d97706", "gitBranchLabel0": "#ffffff", "gitBranchLabel1": "#ffffff", "gitBranchLabel2": "#ffffff", "gitBranchLabel3": "#ffffff", "commitLabelColor": "#111827", "commitLabelBackground": "#ffffff", "commitLabelFontSize": "13px"}}}%%
+gitGraph
+    commit id: "開始"
+    commit id: "Bを切り出す"
+    branch "B：別件"
+    commit id: "Cを切り出す"
+    branch "C：別件"
+    checkout "A：本題"
+    commit id: "Dを切り出す"
+    branch "D：別件"
+    checkout "B：別件"
+    commit id: "BのPR・報告"
+    checkout "A：本題"
+    commit id: "AのPR・報告"
+    checkout "C：別件"
+    commit id: "CのPR・報告"
+    checkout "D：別件"
+    commit id: "DのPR・報告"
 ```
 
 - 切り出し元は、切り出した後も自分の作業を続ける。
